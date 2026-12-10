@@ -1,4 +1,4 @@
-#[cfg(desktop)]
+﻿#[cfg(desktop)]
 use tauri::webview::NewWindowResponse;
 #[cfg(desktop)]
 use tauri::{Listener, Manager};
@@ -201,14 +201,12 @@ if (window.top === window) {
 "#;
 
 /// Địa chỉ (host) của dashboard: chỉ trang này và trang đăng nhập Discord mới được mở bên trong app.
-/// Danh sách các host của dashboard được phép mở trực tiếp bên trong app.
 const DASHBOARD_HOSTS: &[&str] = &[
     "realme-c51.buru-wezen.ts.net",
     "september-herbicide-snowplow.ngrok-free.dev",
     "linhhq.io.vn",
     "dashboard-botdiscord.onrender.com",
 ];
-
 
 /// Android: WebView của app không tự mở được liên kết `target="_blank"` / `window.open(...)`
 /// (nút "Thêm Vào Server", nút website của bot...). Script này đổi chúng thành điều hướng thường,
@@ -275,23 +273,19 @@ fn open_external(app: &tauri::AppHandle, url: &tauri::Url) {
     std::thread::spawn(move || {
         use tauri_plugin_opener::OpenerExt;
         if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
-            eprintln!("Khô
-   ng mở được liên kết: {e}");
+            eprintln!("Không mở được liên kết: {e}");
         }
     });
 }
 
 /// Trang phát hành: nơi tải bộ cài thủ công khi tự cập nhật lỗi.
 #[cfg(desktop)]
-const RELEASES_URL: &str = "https://github.com/linhhqth08598-droid/Dashboard_BotDiscord_App/releases/latest";
+const RELEASES_URL: &str =
+    "https://github.com/linhhqth08598-droid/Dashboard_BotDiscord_App/releases/latest";
 
 /// Đang có một lần kiểm tra / cập nhật chạy: tránh hiện 2 hộp thoại cùng lúc.
 #[cfg(desktop)]
 static UPDATING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-        .dialog()
-
-
 
 /// Phiên bản người dùng đã bấm "Để sau": lần tự kiểm tra định kỳ không hỏi lại bản đó nữa (đến khi mở lại app).
 #[cfg(desktop)]
@@ -299,7 +293,11 @@ static DECLINED: std::sync::Mutex<String> = std::sync::Mutex::new(String::new())
 
 #[cfg(desktop)]
 fn update_message(app: &tauri::AppHandle, text: impl Into<String>) {
-    let _ = app.dialog().message(text.into()).title(t("Cập nhật ứng dụng", "App update")).blocking_show();
+    let _ = app
+        .dialog()
+        .message(text.into())
+        .title(t("Cập nhật ứng dụng", "App update"))
+        .blocking_show();
 }
 
 /// Lỗi cập nhật: báo rõ lý do (trước đây im lặng nên tưởng "bấm mà không có gì xảy ra") và mời tải bộ cài thủ công.
@@ -324,21 +322,21 @@ fn update_failed(app: &tauri::AppHandle, what: &str, err: &str) {
 
 /// Kiểm tra bản mới; nếu có thì hỏi người dùng rồi tải và cài (chỉ máy tính;
 /// bản Android xem check_for_updates_mobile).
-/// `manual` = bấm "Kiể
-                .dialog()
-                .message(t(
-                     khay: khi không có bản mới hoặc bị lỗi thì báo lại cho
-                    người dùng,
-                ))
-
-
+/// `manual` = bấm "Kiểm tra cập nhật..." ở khay: khi không có bản mới hoặc bị lỗi thì báo lại cho người dùng
 /// (kiểm tra tự động khi mở app / định kỳ thì im lặng nếu không có gì mới).
 #[cfg(desktop)]
 fn check_for_updates(app: tauri::AppHandle, manual: bool) {
     use std::sync::atomic::Ordering;
     if UPDATING.swap(true, Ordering::SeqCst) {
         if manual {
-            let _ = app.dialog().message(t("Đang kiểm tra / tải cập nhật rồi, vui lòng chờ chút.", "Already checking / downloading an update, please wait.")).title(t("Cập nhật ứng dụng", "App update")).show(|_| {});
+            let _ = app
+                .dialog()
+                .message(t(
+                    "Đang kiểm tra / tải cập nhật rồi, vui lòng chờ chút.",
+                    "Already checking / downloading an update, please wait.",
+                ))
+                .title(t("Cập nhật ứng dụng", "App update"))
+                .show(|_| {});
         }
         return;
     }
@@ -347,98 +345,98 @@ fn check_for_updates(app: tauri::AppHandle, manual: bool) {
         UPDATING.store(false, Ordering::SeqCst);
     });
 }
-                update_failed(
-                    app,
-                    &t(
-
-                       ,
-                    ),
-                    &e.to_string(),
-                );
- }
-
 
 #[cfg(desktop)]
 async fn run_update(app: &tauri::AppHandle, manual: bool) {
     let updater = match app.updater() {
         Ok(u) => u,
         Err(e) => {
-            if manual { update_failed(app, &t("Không khởi tạo được bộ cập nhật", "Could not start the updater"), &e.to_string()); }
-            else { eprintln!("Không khởi tạo được updater: {e}"); }
-            return;
-                    app,
-
-        }
-
-
-
-    };
-
-
-
-    let update =    ),
-                match updater.check().await {
-        Ok(Some(u)) => u,
-        Ok(None) => {
             if manual {
-                update_message(app, t(
-                    &fo
                 update_failed(
                     app,
                     &t(
-                        iên bản mới nhất ({}).", app.packag
-                       e_info().version),,
+                        "Không khởi tạo được bộ cập nhật",
+                        "Could not start the updater",
                     ),
                     &e.to_string(),
                 );
+            } else {
+                eprintln!("Không khởi tạo được updater: {e}");
             }
-                 &format!("You are on the latest version ({})."
-           , app.package_info().version),
-                ));
+            return;
+        }
+    };
+    let update = match updater.check().await {
+        Ok(Some(u)) => u,
+        Ok(None) => {
+            if manual {
+                update_message(
+                    app,
+                    t(
+                        &format!(
+                            "Bạn đang dùng phiên bản mới nhất ({}).",
+                            app.package_info().version
+                        ),
+                        &format!(
+                            "You are on the latest version ({}).",
+                            app.package_info().version
+                        ),
+                    ),
+                );
             }
             return;
         }
         Err(e) => {
-            if
-        manual { up
-            .lock()
-            iled(app, &t("Không kiểm tra đ
-            ược bản cập nhật"
-   , "Could not check for updates"), &e.to_string()); }
-            else { eprintln!("Không kiểm tra được cập nhật: {e}"); }
+            if manual {
+                update_failed(
+                    app,
+                    &t(
+                        "Không kiểm tra được bản cập nhật",
+                        "Could not check for updates",
+                    ),
+                    &e.to_string(),
+                );
+            } else {
+                eprintln!("Không kiểm tra được cập nhật: {e}");
+            }
             return;
         }
     };
 
     // Kiểm tra định kỳ: bản đã bấm "Để sau" thì không làm phiền lại
-    if !manual && DECLINED.lock().map(|d| *d == update.version).unwrap_or(false) {
+    if !manual
+        && DECLINED
+            .lock()
+            .map(|d| *d == update.version)
+            .unwrap_or(false)
+    {
         return;
     }
 
     let agree = app
         .dialog()
         .message(t(
-            &format!("Đã có phiên bản mới {}
-            (bạn đang dùng {}). Cập nhật
-        ngay?\n\nỨng dụng (và nhạc đang phát) sẽ tự đóng để cài, rồi tự mở lại.", update.version, update.current_version),
+            &format!("Đã có phiên bản mới {} (bạn đang dùng {}). Cập nhật ngay?\n\nỨng dụng (và nhạc đang phát) sẽ tự đóng để cài, rồi tự mở lại.", update.version, update.current_version),
             &format!("A new version {} is available (you have {}). Update now?\n\nThe app (and any music playing) will close to install, then reopen.", update.version, update.current_version),
         ))
         .title(t("Cập nhật ứng dụng", "App update"))
         .buttons(MessageDialogButtons::OkCancelCustom(t("Cập nhật", "Update"), t("Để sau", "Later")))
         .blocking_show();
     if !agree {
-
-
-           ,
-        )));
-
-        if let Ok(mut d) = DECLINED.lock() { *d = update.version.clone(); }
+        if let Ok(mut d) = DECLINED.lock() {
+            *d = update.version.clone();
+        }
         return;
     }
 
     // Báo đang tải (trước đây bấm xong im lặng nên tưởng không chạy): tiến độ hiện ở tooltip của biểu tượng khay.
     let tray = app.tray_by_id("main");
-    if let Some(icon) = &tray { let _ = icon.set_tooltip(Some(t("Đang tải bản cập nhật... 0%", "Downloading update... 0%"))); }
+    if let Some(icon) = &tray {
+        let _ = icon.set_tooltip(Some(t(
+            "Đang tải bản cập nhật... 0%",
+            "Downloading update... 0%",
+        )));
+    }
     let _ = app
         .dialog()
         .message(t(
@@ -454,36 +452,36 @@ async fn run_update(app: &tauri::AppHandle, manual: bool) {
     let result = update
         .download_and_install(
             move |chunk, total| {
-
-                               ,
-
                 downloaded += chunk as u64;
                 if let (Some(total), Some(icon)) = (total, &tray_for_progress) {
                     if total > 0 {
                         let pct = downloaded * 100 / total;
                         if pct >= last_pct + 5 || pct == 100 {
                             last_pct = pct;
-                            let _ = icon.set_tooltip(Some(t(&format!("Đang tải bản cập nhật... {pct}%"), &format!("Downloading update... {pct}%"))));
+                            let _ = icon.set_tooltip(Some(t(
+                                &format!("Đang tải bản cập nhật... {pct}%"),
+                                &format!("Downloading update... {pct}%"),
+                            )));
                         }
                     }
-
-
                 }
             },
-            app,
-            &t(
-
-
-            ),
-           ,
-
             || {},
         )
         .await;
 
-    if let Some(icon) = &tray { let _ = icon.set_tooltip(Some("Discord Bot Dashboard")); }
+    if let Some(icon) = &tray {
+        let _ = icon.set_tooltip(Some("Discord Bot Dashboard"));
+    }
     if let Err(e) = result {
-        update_failed(app, &t("Tải / cài bản cập nhật thất bại", "Downloading / installing the update failed"), &e.to_string());
+        update_failed(
+            app,
+            &t(
+                "Tải / cài bản cập nhật thất bại",
+                "Downloading / installing the update failed",
+            ),
+            &e.to_string(),
+        );
         return;
     }
     // Windows: bộ cài đã chạy và app thường đã tự thoát trước dòng này; các hệ khác thì khởi động lại tại đây.
@@ -587,16 +585,16 @@ fn check_for_updates_mobile(app: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-
-    // P    hải đặt TRƯỚC khi tạo cửa sổ / WebView, để Windows gắn nhạc với đúng tên app.
-        #[cfg(windows)]
+    // Phải đặt TRƯỚC khi tạo cửa sổ / WebView, để Windows gắn nhạc với đúng tên app.
+    #[cfg(windows)]
     register_windows_identity();
 
     // Máy tính: mở app lần 2 thì chỉ đưa cửa sổ đang chạy (có thể đang ẩn dưới khay) lên. Plugin này phải đăng ký đầu tiên.
     #[cfg(desktop)]
-    let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        show_main_window(app);
-    }));
+    let builder =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }));
     #[cfg(not(desktop))]
     let builder = tauri::Builder::default();
 
@@ -630,8 +628,7 @@ pub fn run() {
             );
 
             let window =
-                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .user_agent("LinhhqDiscordDashboardApp/1.0")
+                WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).user_agent("LinhhqDiscordDashboardApp/0.3.6")
                     .initialization_script(app_info_js.as_str());
 
             // Liên kết ngoài (mời bot, website của bot, Discord hỗ trợ...) mở bằng trình duyệt mặc định,
