@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Discord Bot Dashboard",
-  "version": "0.2.2",
+  "version": "0.3.6",
   "identifier": "vn.io.linhhq.dashboardbot",
   "build": {
     "frontendDist": "../app-shell"

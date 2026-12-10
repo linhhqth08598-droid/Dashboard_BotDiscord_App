@@ -1,11 +1,11 @@
 #[cfg(desktop)]
 use tauri::webview::NewWindowResponse;
+#[cfg(desktop)]
+use tauri::{Listener, Manager};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 #[cfg(desktop)]
 use tauri_plugin_updater::UpdaterExt;
-#[cfg(desktop)]
-use tauri::{Listener, Manager};
 
 /// Mã định danh app (phải trùng `identifier` trong tauri.conf.json). Windows dùng làm AppUserModelID.
 #[cfg(windows)]
@@ -17,13 +17,13 @@ const APP_NAME: &str = "Discord Bot Dashboard";
 /// không biết nhạc đến từ app nào nên ghi "Ứng dụng không xác định".
 #[cfg(windows)]
 fn register_windows_identity() {
-    use windows::{core::w, Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID};
+    use windows::{Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID, core::w};
     unsafe {
         let _ = SetCurrentProcessExplicitAppUserModelID(w!("vn.io.linhhq.dashboardbot"));
     }
 
     let _ = (|| -> std::io::Result<()> {
-        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        use winreg::{RegKey, enums::HKEY_CURRENT_USER};
         let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
             .create_subkey(format!(r"Software\Classes\AppUserModelId\{APP_ID}"))?;
         key.set_value("DisplayName", &APP_NAME)?;
@@ -58,7 +58,12 @@ static LANG_EN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 /// Chọn chữ theo ngôn ngữ hiện tại.
 #[cfg(desktop)]
 fn t(vi: &str, en: &str) -> String {
-    (if LANG_EN.load(std::sync::atomic::Ordering::Relaxed) { en } else { vi }).to_string()
+    (if LANG_EN.load(std::sync::atomic::Ordering::Relaxed) {
+        en
+    } else {
+        vi
+    })
+    .to_string()
 }
 
 /// Giữ các mục menu khay để đổi chữ khi web đổi ngôn ngữ.
@@ -90,12 +95,16 @@ fn load_lang(app: &tauri::AppHandle) {
 fn apply_lang(app: &tauri::AppHandle, en: bool) {
     LANG_EN.store(en, std::sync::atomic::Ordering::Relaxed);
     if let Some(f) = lang_file(app) {
-        if let Some(dir) = f.parent() { let _ = std::fs::create_dir_all(dir); }
+        if let Some(dir) = f.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         let _ = std::fs::write(f, if en { "en" } else { "vi" });
     }
     if let Some(items) = app.try_state::<TrayItems>() {
         let _ = items.open.set_text("Dashboard");
-        let _ = items.check.set_text(t("Kiểm tra cập nhật...", "Check for updates..."));
+        let _ = items
+            .check
+            .set_text(t("Kiểm tra cập nhật...", "Check for updates..."));
         let _ = items.web.set_text(t("Mở web", "Open website"));
         let _ = items.quit.set_text(t("Thoát Dashboard", "Quit Dashboard"));
     }
@@ -115,9 +124,14 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     let open = IconMenuItemBuilder::with_id("open", "Dashboard")
         .icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?)
         .build(app)?;
-    let check = MenuItemBuilder::with_id("check_update", t("Kiểm tra cập nhật...", "Check for updates...")).build(app)?;
+    let check = MenuItemBuilder::with_id(
+        "check_update",
+        t("Kiểm tra cập nhật...", "Check for updates..."),
+    )
+    .build(app)?;
     let web = MenuItemBuilder::with_id("web", t("Mở web", "Open website")).build(app)?;
-    let quit = MenuItemBuilder::with_id("quit", t("Thoát Dashboard", "Quit Dashboard")).build(app)?;
+    let quit =
+        MenuItemBuilder::with_id("quit", t("Thoát Dashboard", "Quit Dashboard")).build(app)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
     let menu = MenuBuilder::new(app)
@@ -128,11 +142,18 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
         .item(&sep2)
         .item(&quit)
         .build()?;
-    app.manage(TrayItems { open, check, web, quit });
+    app.manage(TrayItems {
+        open,
+        check,
+        web,
+        quit,
+    });
 
     // Web đổi ngôn ngữ -> đổi chữ khay
     let handle = app.clone();
-    app.listen("dash-lang", move |ev| apply_lang(&handle, ev.payload() == "\"en\""));
+    app.listen("dash-lang", move |ev| {
+        apply_lang(&handle, ev.payload() == "\"en\"")
+    });
 
     TrayIconBuilder::with_id("main")
         .icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?)
@@ -143,9 +164,12 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
             "open" => show_main_window(app),
             "check_update" => check_for_updates(app.clone(), true),
             "web" => {
-                if let Ok(url) = tauri::Url::parse(&format!("https://{DASHBOARD_HOST}")) {
-                    open_external(app, &url);
-                }
+                let current = app
+                    .get_webview_window("main")
+                    .and_then(|w| w.url().ok())
+                    .filter(|u| matches!(u.scheme(), "http" | "https"))
+                    .unwrap_or_else(|| tauri::Url::parse("https://linhhq.io.vn").unwrap());
+                open_external(app, &current);
             }
             "quit" => app.exit(0),
             _ => {}
@@ -177,7 +201,14 @@ if (window.top === window) {
 "#;
 
 /// Địa chỉ (host) của dashboard: chỉ trang này và trang đăng nhập Discord mới được mở bên trong app.
-const DASHBOARD_HOST: &str = "linhhq.io.vn";
+/// Danh sách các host của dashboard được phép mở trực tiếp bên trong app.
+const DASHBOARD_HOSTS: &[&str] = &[
+    "realme-c51.buru-wezen.ts.net",
+    "september-herbicide-snowplow.ngrok-free.dev",
+    "linhhq.io.vn",
+    "dashboard-botdiscord.onrender.com",
+];
+
 
 /// Android: WebView của app không tự mở được liên kết `target="_blank"` / `window.open(...)`
 /// (nút "Thêm Vào Server", nút website của bot...). Script này đổi chúng thành điều hướng thường,
@@ -212,7 +243,7 @@ fn allow_in_app(url: &tauri::Url) -> bool {
         _ => return false,
     }
     let host = url.host_str().unwrap_or("").to_ascii_lowercase();
-    if host == DASHBOARD_HOST
+    if DASHBOARD_HOSTS.contains(&host.as_str())
         || host == "tauri.localhost"
         || host == "localhost"
         || host.ends_with(".localhost")
@@ -244,7 +275,8 @@ fn open_external(app: &tauri::AppHandle, url: &tauri::Url) {
     std::thread::spawn(move || {
         use tauri_plugin_opener::OpenerExt;
         if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
-            eprintln!("Không mở được liên kết: {e}");
+            eprintln!("Khô
+   ng mở được liên kết: {e}");
         }
     });
 }
@@ -256,6 +288,10 @@ const RELEASES_URL: &str = "https://github.com/linhhqth08598-droid/Dashboard_Bot
 /// Đang có một lần kiểm tra / cập nhật chạy: tránh hiện 2 hộp thoại cùng lúc.
 #[cfg(desktop)]
 static UPDATING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+        .dialog()
+
+
 
 /// Phiên bản người dùng đã bấm "Để sau": lần tự kiểm tra định kỳ không hỏi lại bản đó nữa (đến khi mở lại app).
 #[cfg(desktop)]
@@ -288,7 +324,14 @@ fn update_failed(app: &tauri::AppHandle, what: &str, err: &str) {
 
 /// Kiểm tra bản mới; nếu có thì hỏi người dùng rồi tải và cài (chỉ máy tính;
 /// bản Android xem check_for_updates_mobile).
-/// `manual` = bấm "Kiểm tra cập nhật..." ở khay: khi không có bản mới hoặc bị lỗi thì báo lại cho người dùng
+/// `manual` = bấm "Kiể
+                .dialog()
+                .message(t(
+                     khay: khi không có bản mới hoặc bị lỗi thì báo lại cho
+                    người dùng,
+                ))
+
+
 /// (kiểm tra tự động khi mở app / định kỳ thì im lặng nếu không có gì mới).
 #[cfg(desktop)]
 fn check_for_updates(app: tauri::AppHandle, manual: bool) {
@@ -304,6 +347,16 @@ fn check_for_updates(app: tauri::AppHandle, manual: bool) {
         UPDATING.store(false, Ordering::SeqCst);
     });
 }
+                update_failed(
+                    app,
+                    &t(
+
+                       ,
+                    ),
+                    &e.to_string(),
+                );
+ }
+
 
 #[cfg(desktop)]
 async fn run_update(app: &tauri::AppHandle, manual: bool) {
@@ -313,21 +366,45 @@ async fn run_update(app: &tauri::AppHandle, manual: bool) {
             if manual { update_failed(app, &t("Không khởi tạo được bộ cập nhật", "Could not start the updater"), &e.to_string()); }
             else { eprintln!("Không khởi tạo được updater: {e}"); }
             return;
+                    app,
+
         }
+
+
+
     };
-    let update = match updater.check().await {
+
+
+
+    let update =    ),
+                match updater.check().await {
         Ok(Some(u)) => u,
         Ok(None) => {
             if manual {
                 update_message(app, t(
-                    &format!("Bạn đang dùng phiên bản mới nhất ({}).", app.package_info().version),
-                    &format!("You are on the latest version ({}).", app.package_info().version),
+                    &fo
+                update_failed(
+                    app,
+                    &t(
+                        iên bản mới nhất ({}).", app.packag
+                       e_info().version),,
+                    ),
+                    &e.to_string(),
+                );
+            }
+                 &format!("You are on the latest version ({})."
+           , app.package_info().version),
                 ));
             }
             return;
         }
         Err(e) => {
-            if manual { update_failed(app, &t("Không kiểm tra được bản cập nhật", "Could not check for updates"), &e.to_string()); }
+            if
+        manual { up
+            .lock()
+            iled(app, &t("Không kiểm tra đ
+            ược bản cập nhật"
+   , "Could not check for updates"), &e.to_string()); }
             else { eprintln!("Không kiểm tra được cập nhật: {e}"); }
             return;
         }
@@ -341,13 +418,20 @@ async fn run_update(app: &tauri::AppHandle, manual: bool) {
     let agree = app
         .dialog()
         .message(t(
-            &format!("Đã có phiên bản mới {} (bạn đang dùng {}). Cập nhật ngay?\n\nỨng dụng (và nhạc đang phát) sẽ tự đóng để cài, rồi tự mở lại.", update.version, update.current_version),
+            &format!("Đã có phiên bản mới {}
+            (bạn đang dùng {}). Cập nhật
+        ngay?\n\nỨng dụng (và nhạc đang phát) sẽ tự đóng để cài, rồi tự mở lại.", update.version, update.current_version),
             &format!("A new version {} is available (you have {}). Update now?\n\nThe app (and any music playing) will close to install, then reopen.", update.version, update.current_version),
         ))
         .title(t("Cập nhật ứng dụng", "App update"))
         .buttons(MessageDialogButtons::OkCancelCustom(t("Cập nhật", "Update"), t("Để sau", "Later")))
         .blocking_show();
     if !agree {
+
+
+           ,
+        )));
+
         if let Ok(mut d) = DECLINED.lock() { *d = update.version.clone(); }
         return;
     }
@@ -370,6 +454,9 @@ async fn run_update(app: &tauri::AppHandle, manual: bool) {
     let result = update
         .download_and_install(
             move |chunk, total| {
+
+                               ,
+
                 downloaded += chunk as u64;
                 if let (Some(total), Some(icon)) = (total, &tray_for_progress) {
                     if total > 0 {
@@ -379,8 +466,17 @@ async fn run_update(app: &tauri::AppHandle, manual: bool) {
                             let _ = icon.set_tooltip(Some(t(&format!("Đang tải bản cập nhật... {pct}%"), &format!("Downloading update... {pct}%"))));
                         }
                     }
+
+
                 }
             },
+            app,
+            &t(
+
+
+            ),
+           ,
+
             || {},
         )
         .await;
@@ -491,8 +587,9 @@ fn check_for_updates_mobile(app: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Phải đặt TRƯỚC khi tạo cửa sổ / WebView, để Windows gắn nhạc với đúng tên app.
-    #[cfg(windows)]
+
+    // P    hải đặt TRƯỚC khi tạo cửa sổ / WebView, để Windows gắn nhạc với đúng tên app.
+        #[cfg(windows)]
     register_windows_identity();
 
     // Máy tính: mở app lần 2 thì chỉ đưa cửa sổ đang chạy (có thể đang ẩn dưới khay) lên. Plugin này phải đăng ký đầu tiên.
@@ -534,6 +631,7 @@ pub fn run() {
 
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                    .user_agent("LinhhqDiscordDashboardApp/1.0")
                     .initialization_script(app_info_js.as_str());
 
             // Liên kết ngoài (mời bot, website của bot, Discord hỗ trợ...) mở bằng trình duyệt mặc định,

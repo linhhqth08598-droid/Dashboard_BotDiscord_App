@@ -3,7 +3,12 @@
   "identifier": "remote-dashboard-media",
   "description": "Cho trang dashboard (web) gửi trạng thái nhạc tới điều khiển media của hệ điều hành. Chỉ hai lệnh: gửi trạng thái nhạc và báo ngôn ngữ (để menu khay đổi theo), không có quyền nào khác.",
   "remote": {
-    "urls": ["https://linhhq.io.vn/*"]
+    "urls": [
+      "http://realme-c51.buru-wezen.ts.net:3000",
+      "https://september-herbicide-snowplow.ngrok-free.dev",
+      "https://linhhq.io.vn/*",
+      "https://dashboard-botdiscord.onrender.com"
+    ]
   },
   "windows": ["main"],
   "permissions": ["dash-media:allow-update", "dash-media:allow-set-lang"]
