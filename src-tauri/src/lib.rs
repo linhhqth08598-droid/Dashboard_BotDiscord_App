@@ -168,7 +168,9 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
                     .get_webview_window("main")
                     .and_then(|w| w.url().ok())
                     .filter(|u| matches!(u.scheme(), "http" | "https"))
-                    .unwrap_or_else(|| tauri::Url::parse("https://linhhq.io.vn").unwrap());
+                    .unwrap_or_else(|| {
+                        tauri::Url::parse("https://dashboardbot.linhhq.io.vn").unwrap()
+                    });
                 open_external(app, &current);
             }
             "quit" => app.exit(0),
@@ -201,12 +203,7 @@ if (window.top === window) {
 "#;
 
 /// Địa chỉ (host) của dashboard: chỉ trang này và trang đăng nhập Discord mới được mở bên trong app.
-const DASHBOARD_HOSTS: &[&str] = &[
-    "realme-c51.buru-wezen.ts.net",
-    "september-herbicide-snowplow.ngrok-free.dev",
-    "linhhq.io.vn",
-    "dashboard-botdiscord.onrender.com",
-];
+const DASHBOARD_HOSTS: &[&str] = &["dashboardbot.linhhq.io.vnt"];
 
 /// Android: WebView của app không tự mở được liên kết `target="_blank"` / `window.open(...)`
 /// (nút "Thêm Vào Server", nút website của bot...). Script này đổi chúng thành điều hướng thường,
