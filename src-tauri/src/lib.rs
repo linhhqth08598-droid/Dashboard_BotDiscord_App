@@ -203,7 +203,7 @@ if (window.top === window) {
 "#;
 
 /// Địa chỉ (host) của dashboard: chỉ trang này và trang đăng nhập Discord mới được mở bên trong app.
-const DASHBOARD_HOSTS: &[&str] = &["dashboardbot.linhhq.io.vnt"];
+const DASHBOARD_HOSTS: &[&str] = &["dashboardbot.linhhq.io.vn"];
 
 /// Android: WebView của app không tự mở được liên kết `target="_blank"` / `window.open(...)`
 /// (nút "Thêm Vào Server", nút website của bot...). Script này đổi chúng thành điều hướng thường,
