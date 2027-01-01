@@ -209,3 +209,15 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           files: ${{ env.APK_FILE }}
+
+  # ---------- Winget: chạy sau khi Release Windows đã có ----------
+  winget:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: Linhhq.DiscordBotDashboard
+          release-tag: ${{ github.ref_name }}
+          installers-regex: 'x64-setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
