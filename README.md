@@ -1,7 +1,40 @@
-# Discord Bot Dashboard (ứng dụng Windows + Android)
+<p align="center">
+  <img src="docs/banner.png" alt="Discord Bot Dashboard" width="100%">
+</p>
 
-Cửa sổ desktop (Tauri) mở thẳng dashboard web https://linhhq.io.vn,
-nên giao diện, đăng nhập Discord và chọn server giống hệt bản web.
+<h1 align="center">Discord Bot Dashboard</h1>
+
+<p align="center">
+  Ứng dụng Windows và Android cho dashboard quản lý bot Discord, viết bằng Tauri.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/linhhqth08598-droid/Dashboard_BotDiscord_App?label=T%E1%BA%A3i%20b%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t"></a>
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
+  <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84">
+  <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-orange">
+</p>
+
+## Tính năng
+
+Ứng dụng mở thẳng dashboard web, nên giao diện, đăng nhập Discord và chọn server giống hệt bản web.
+
+**Trên Windows**
+
+- Bấm **✕** chỉ ẩn xuống khay hệ thống, nhạc vẫn phát. Thoát hẳn bằng menu khay.
+- Mở app lần hai sẽ đưa cửa sổ đang chạy lên, không mở thêm cửa sổ mới.
+- Tự kiểm tra bản mới lúc mở app và mỗi 4 giờ, hỏi trước khi cập nhật.
+- Điều khiển nhạc bằng phím media và bảng media của Windows.
+- `F11` bật, tắt toàn màn hình.
+
+**Trên Android**
+
+- Điều khiển nhạc ngay trên thông báo.
+- Mỗi lần mở app sẽ kiểm tra bản mới và dẫn tới trang tải.
+
+**Cả hai**
+
+- Liên kết ngoài (mời bot, Discord hỗ trợ...) mở bằng trình duyệt mặc định.
 
 ## Cài đặt nhanh trên Windows (qua Terminal)
 
